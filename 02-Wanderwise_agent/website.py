@@ -8,19 +8,16 @@ Every visitor gets their own conversation.
 import streamlit as st
 from openai import OpenAIError
 
+import brand
 import wanderwise_agent
 
-LOGO_URL = "https://ai-essentials-assets.s3.eu-west-3.amazonaws.com/M02-Generative_AI/AIE-M02-D01-Wanderwise_logo.png"
-
-FLAGS = {
-    "Portugal": "🇵🇹",
-    "Espagne": "🇪🇸",
-    "Grèce": "🇬🇷",
-    "Italie": "🇮🇹",
-    "Maroc": "🇲🇦",
+# The pictures next to each message, Material Symbols icons
+AVATARS = {
+    "user": ":material/person:",
+    "assistant": ":material/support_agent:",
 }
 
-st.set_page_config(page_title="Wanderwise · Week-ends au soleil", page_icon="✈️")
+st.set_page_config(page_title="Wanderwise · Week-ends au soleil", page_icon=":material/flight_takeoff:")
 
 # ---------- The memory of this visitor's conversation ----------
 
@@ -44,11 +41,12 @@ def show_quote(quote):
     price = quote["price"]
     total = price["total"]
 
-    with st.container(border=True):
-        st.markdown(f"#### 🧾 Votre devis {quote_id} · {destination}")
-        st.markdown(f"📅 Du {departure_date} au {return_date} · {travelers} voyageur(s) · {nights} nuit(s)")
-        st.markdown(f"✈️ {flight}")
-        st.markdown(f"🏨 {hotel}")
+    # The key "quote" gives this box the CSS class st-key-quote, styled in style.css
+    with st.container(border=True, key="quote"):
+        st.markdown(f"#### :material/receipt_long: Votre devis {quote_id} · {destination}")
+        st.markdown(f":material/calendar_month: Du {departure_date} au {return_date} · {travelers} voyageur(s) · {nights} nuit(s)")
+        st.markdown(f":material/flight: {flight}")
+        st.markdown(f":material/hotel: {hotel}")
 
         # Every line of the price was computed by our code, not by the AI
         flights_price = price["flights"]
@@ -74,69 +72,92 @@ def show_quote(quote):
 
         # The agent cannot take money: the customer fills this form and clicks to pay.
         # A form sends nothing before the click, and the Enter key does not pay.
-        pay_label = f"💳 Payer {total} € (paiement simulé)"
+        pay_label = f"Payer {total} € (paiement simulé)"
         with st.form("payment", border=False, enter_to_submit=False):
             first_name = st.text_input("Votre prénom", placeholder="Claire")
-            pay_clicked = st.form_submit_button(pay_label, type="primary")
+            pay_clicked = st.form_submit_button(pay_label, type="primary", icon=":material/credit_card:")
         clean_name = first_name.strip()
 
         # No name, no booking: a click by mistake never books a trip
         if pay_clicked and clean_name == "":
-            st.warning("Entrez votre prénom pour payer.")
+            st.warning("Entrez votre prénom pour payer.", icon=":material/badge:")
         if pay_clicked and clean_name != "":
             reference = wanderwise_agent.confirm_booking(quote, clean_name)
-            confirmation = f"✅ Paiement reçu, merci ! Votre réservation **{reference}** pour {destination} est confirmée. Bon voyage ☀️"
+            confirmation = f":material/check_circle: Paiement reçu, merci ! Votre réservation **{reference}** pour {destination} est confirmée. Bon voyage !"
             message = {"role": "assistant", "content": confirmation, "steps": []}
             st.session_state["messages"].append(message)
             st.session_state["quote"] = None
             st.session_state["just_booked"] = True
             st.rerun()
-        st.caption("Aucune carte bancaire n'est demandée : c'est une démo.")
+        st.caption(":material/lock: Aucune carte bancaire n'est demandée : c'est une démo.")
 
 
-# ---------- Header ----------
+# ---------- Header and banner ----------
 
-st.image(LOGO_URL, width=160)
-st.title("Vos week-ends au soleil, préparés en 2 minutes")
-st.caption("Démo pédagogique : Wanderwise est une agence fictive. Catalogue et prix fictifs, paiement simulé.")
+brand.show_header("Week-ends au soleil · Départs de Paris")
+
+flight_icon = brand.icon_html("flight_takeoff")
+quote_icon = brand.icon_html("bolt")
+advisor_icon = brand.icon_html("support_agent")
+banner = f"""
+<div class="ww-hero">
+    <div class="ww-tagline">Agence de voyages en ligne</div>
+    <h1>Vos week-ends au soleil, préparés en 2 minutes</h1>
+    <p>Dites à notre agent où et quand vous voulez partir : il compare les vols et les hôtels, et prépare votre devis.</p>
+    <div class="ww-badges">
+        <span>{flight_icon} Vol + hôtel</span>
+        <span>{quote_icon} Devis immédiat</span>
+        <span>{advisor_icon} Un conseiller si besoin</span>
+    </div>
+</div>
+<p class="ww-disclaimer">Démo pédagogique : Wanderwise est une agence fictive. Catalogue et prix fictifs, paiement simulé.</p>
+"""
+st.html(banner)
 
 # ---------- Our destinations ----------
 
-st.subheader("☀️ Nos destinations")
+brand.show_section_title("travel_explore", "Nos destinations", "Vol aller-retour au départ de Paris, prix par personne.")
 prices = wanderwise_agent.cheapest_flights()
 countries = {}
 for flight in wanderwise_agent.FLIGHTS:
     countries[flight["destination"]] = flight["country"]
 
-columns = st.columns(4)
-index = 0
+# One card per destination, in a grid
+place_icon = brand.icon_html("location_on")
+cards = []
 for destination in prices:
     country = countries[destination]
-    # A new country, not in FLAGS yet, gets a sun instead of a flag
-    flag = FLAGS.get(country, "☀️")
     price = prices[destination]
-    position = index % 4
-    column = columns[position]
-    with column:
-        with st.container(border=True):
-            st.markdown(f"**{flag} {destination}**")
-            st.caption(f"Vol A/R dès {price} €")
-    index = index + 1
+    card = f"""
+    <div class="ww-card">
+        {place_icon}
+        <div class="ww-city">{destination}</div>
+        <div class="ww-country">{country}</div>
+        <div class="ww-price">dès <strong>{price} €</strong></div>
+    </div>
+    """
+    cards.append(card)
+all_cards = "".join(cards)
+grid = f'<div class="ww-destinations">{all_cards}</div>'
+st.html(grid)
 
 # ---------- The conversation with the agent ----------
 
-st.subheader("💬 Parlez à notre agent de voyage")
-st.caption("Il cherche dans notre catalogue, consulte le web (météo, restaurants) et prépare votre devis.")
+brand.show_section_title(
+    "forum",
+    "Parlez à notre agent de voyage",
+    "Il cherche dans notre catalogue, consulte le web (météo, restaurants) et prépare votre devis.",
+)
 
 for message in st.session_state["messages"]:
     role = message["role"]
     content = message["content"]
     steps = message["steps"]
-    with st.chat_message(role):
+    with st.chat_message(role, avatar=AVATARS[role]):
         # Show the steps the agent chose, so everyone can see it work
         if len(steps) > 0:
             step_count = len(steps)
-            with st.expander(f"🤖 {step_count} étape(s) de l'agent"):
+            with st.expander(f"{step_count} étape(s) de l'agent", icon=":material/route:"):
                 for step in steps:
                     st.markdown(step)
         st.markdown(content)
@@ -149,14 +170,26 @@ quote = st.session_state["quote"]
 if quote is not None:
     show_quote(quote)
 
-question = st.chat_input("Ex. : un week-end au soleil pour 2 en mars, budget 800 €")
+# The new messages are drawn here, above the chat bar
+new_messages_area = st.container()
+
+# Before the first message, the chat bar stays in the page: the visitor lands on the top of the page.
+# Once the conversation starts, the chat bar is pinned at the bottom of the screen,
+# and the page follows the newest message.
+placeholder = "Ex. : un week-end au soleil pour 2 en mars, budget 800 €"
+if len(st.session_state["messages"]) == 0:
+    with st.container():
+        question = st.chat_input(placeholder)
+else:
+    question = st.chat_input(placeholder)
+
 if question:
     user_message = {"role": "user", "content": question, "steps": []}
     st.session_state["messages"].append(user_message)
-    with st.chat_message("user"):
+    with new_messages_area.chat_message("user", avatar=AVATARS["user"]):
         st.markdown(question)
 
-    with st.chat_message("assistant"):
+    with new_messages_area.chat_message("assistant", avatar=AVATARS["assistant"]):
         # The status box shows each step of the agent while it works
         with st.status("L'agent Wanderwise travaille...", expanded=True) as status:
             previous_response_id = st.session_state["previous_response_id"]
@@ -179,3 +212,5 @@ if question:
 
     # Show the whole page again, in order: messages, then the quote
     st.rerun()
+
+brand.show_footer()

@@ -1,0 +1,234 @@
+/* The Wanderwise style: the colors of the logo, used by brand.py on every page.
+   We style our own classes (ww-...), which a new Streamlit version cannot break,
+   plus two Streamlit names: the page container and the quote box. */
+
+:root {
+  --ww-navy: #12395e;
+  --ww-blue: #1f64a0;
+  --ww-gold: #e39b45;
+  --ww-cream: #f7f5ee;
+  --ww-line: #e7e0d3;
+  --ww-grey: #5f6b78;
+}
+
+/* ---------- Icons: Google Material Symbols, the icon font that Streamlit already loads ---------- */
+
+.ww-icon {
+  font-family: "Material Symbols Rounded";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 1.15em;
+  line-height: 1;
+  display: inline-block;
+  vertical-align: -0.2em;
+  white-space: nowrap;
+  font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Less empty space above the header ---------- */
+
+[data-testid="stMainBlockContainer"] {
+  padding-top: 2.5rem;
+}
+
+/* ---------- Header: the logo and the agency ---------- */
+
+/* The band has the same cream as the background of the logo, so the logo blends in */
+.ww-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f7f8f3;
+  border-radius: 1rem;
+  padding: 0 1.25rem 0 0.25rem;
+}
+
+.ww-logo {
+  height: 88px;
+}
+
+.ww-header-note {
+  color: var(--ww-grey);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Hero banner ---------- */
+
+.ww-hero {
+  background: linear-gradient(135deg, var(--ww-navy) 0%, var(--ww-blue) 100%);
+  border-radius: 1.25rem;
+  padding: 2.25rem 2rem;
+  color: #ffffff;
+  position: relative;
+  overflow: hidden;
+}
+
+/* A golden sun in the corner */
+.ww-hero::after {
+  content: "";
+  position: absolute;
+  right: -60px;
+  top: -60px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(227, 155, 69, 0.55) 0%, rgba(227, 155, 69, 0) 70%);
+}
+
+.ww-tagline {
+  color: var(--ww-gold);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.ww-hero h1 {
+  font-family: "Poppins", sans-serif;
+  font-size: 2.1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+  margin: 0.4rem 0 0.6rem 0;
+  padding: 0;
+}
+
+.ww-hero p {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 1rem;
+  margin: 0 0 1.1rem 0;
+}
+
+.ww-badges > span {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  margin: 0 0.4rem 0.4rem 0;
+  font-size: 0.85rem;
+}
+
+.ww-badges .ww-icon {
+  color: var(--ww-gold);
+  margin-right: 0.2rem;
+}
+
+.ww-disclaimer {
+  color: var(--ww-grey);
+  font-size: 0.8rem;
+  margin-top: 0.6rem;
+}
+
+/* ---------- Section titles ---------- */
+
+.ww-section {
+  font-family: "Poppins", sans-serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--ww-navy);
+  margin: 0.5rem 0 0.2rem 0;
+}
+
+.ww-section .ww-icon {
+  color: var(--ww-blue);
+}
+
+.ww-section::after {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--ww-gold);
+  margin-top: 0.35rem;
+}
+
+.ww-section-note {
+  color: var(--ww-grey);
+  font-size: 0.9rem;
+  margin: 0.4rem 0 0 0;
+}
+
+/* ---------- Destination cards ---------- */
+
+.ww-destinations {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .ww-destinations {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.ww-card {
+  background: #ffffff;
+  border: 1px solid var(--ww-line);
+  border-radius: 1rem;
+  padding: 0.9rem 1rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.ww-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--ww-gold);
+  box-shadow: 0 6px 18px rgba(18, 57, 94, 0.12);
+}
+
+.ww-card .ww-icon {
+  color: var(--ww-gold);
+  font-size: 1.5rem;
+}
+
+.ww-city {
+  font-weight: 600;
+  color: var(--ww-navy);
+  margin-top: 0.2rem;
+}
+
+.ww-country {
+  color: var(--ww-grey);
+  font-size: 0.8rem;
+}
+
+.ww-price {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--ww-grey);
+}
+
+.ww-price strong {
+  color: var(--ww-navy);
+  font-size: 1rem;
+  border-bottom: 2px solid var(--ww-gold);
+}
+
+/* ---------- The quote: st.container(key="quote") gets the class st-key-quote ---------- */
+
+.st-key-quote {
+  background: var(--ww-cream);
+  border-top: 4px solid var(--ww-gold) !important;
+}
+
+/* A white field for the first name, so it stands out on the cream box */
+.st-key-quote [data-baseweb="input"],
+.st-key-quote [data-baseweb="base-input"],
+.st-key-quote input {
+  background-color: #ffffff;
+}
+
+/* ---------- Footer ---------- */
+
+.ww-footer {
+  border-top: 1px solid var(--ww-line);
+  margin-top: 1.5rem;
+  padding-top: 0.8rem;
+  color: var(--ww-grey);
+  font-size: 0.8rem;
+  text-align: center;
+}

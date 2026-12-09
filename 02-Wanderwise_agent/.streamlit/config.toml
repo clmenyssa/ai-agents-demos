@@ -1,0 +1,19 @@
+# The Wanderwise theme, taken from the logo: navy blue, gold and cream.
+# Streamlit reads this file because it sits next to app.py.
+
+[theme]
+base = "light"
+primaryColor = "#1F64A0"              # the blue of "Wander": buttons, links, focus
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F7F5EE"  # the cream of the logo: chat bar, inputs
+textColor = "#1B2733"
+linkColor = "#1F64A0"
+borderColor = "#E7E0D3"
+showWidgetBorder = true
+baseRadius = "0.75rem"
+buttonRadius = "full"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap, sans-serif"
+headingFont = "Poppins:https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap, sans-serif"
+
+[client]
+toolbarMode = "minimal"               # hides the developer menu: the site looks like a real one

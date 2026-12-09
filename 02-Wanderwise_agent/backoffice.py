@@ -7,10 +7,12 @@ It runs on the same server as the website, so it sees every booking.
 
 import streamlit as st
 
+import brand
 import wanderwise_agent
 
-st.set_page_config(page_title="Wanderwise · Back-office", page_icon="💰", layout="wide")
-st.title("💰 Back-office Wanderwise")
+st.set_page_config(page_title="Wanderwise · Back-office", page_icon=":material/monitoring:", layout="wide")
+brand.show_header("Back-office · Équipe commerciale")
+st.title(":material/monitoring: Tableau de bord des ventes")
 st.caption("Les ventes et les prospects arrivent ici en direct (mise à jour toutes les 5 secondes).")
 
 
@@ -33,18 +35,18 @@ def show_sales():
     lead_count = len(leads)
 
     column_1, column_2, column_3, column_4 = st.columns(4)
-    column_1.metric("Chiffre d'affaires", f"{revenue} €")
-    column_2.metric("Réservations", booking_count)
-    column_3.metric("Panier moyen", f"{average_basket} €")
-    column_4.metric("Prospects à rappeler", lead_count)
+    column_1.metric("Chiffre d'affaires", f"{revenue} €", icon=":material/euro:", border=True)
+    column_2.metric("Réservations", booking_count, icon=":material/confirmation_number:", border=True)
+    column_3.metric("Panier moyen", f"{average_basket} €", icon=":material/shopping_basket:", border=True)
+    column_4.metric("Prospects à rappeler", lead_count, icon=":material/call:", border=True)
 
     # Show the newest first
     bookings.reverse()
     leads.reverse()
 
-    st.subheader("🧾 Dernières ventes")
+    st.subheader(":material/receipt_long: Dernières ventes")
     if booking_count == 0:
-        st.info("Pas encore de vente. Ouvrez le site et parlez à l'agent !")
+        st.info("Pas encore de vente. Ouvrez le site et parlez à l'agent !", icon=":material/info:")
     else:
         table = []
         for booking in bookings:
@@ -62,9 +64,9 @@ def show_sales():
             table.append(line)
         st.dataframe(table, hide_index=True)
 
-    st.subheader("🧑‍💼 Prospects à rappeler")
+    st.subheader(":material/support_agent: Prospects à rappeler")
     if lead_count == 0:
-        st.info("Aucun prospect pour l'instant.")
+        st.info("Aucun prospect pour l'instant.", icon=":material/info:")
     else:
         table = []
         for lead in leads:

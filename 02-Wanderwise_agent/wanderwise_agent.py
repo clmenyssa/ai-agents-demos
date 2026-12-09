@@ -477,13 +477,15 @@ AGENT_TOOLS = [
     {"type": "web_search"},
 ]
 
-# What the website shows while the agent works
+# What the website shows while the agent works.
+# ":material/luggage:" is a Material Symbols icon, drawn by Streamlit.
 STEP_LABELS = {
-    "search_offers": "🧳 Recherche dans le catalogue Wanderwise",
-    "create_quote": "🧮 Calcul du devis",
-    "get_booking": "📂 Lecture de la réservation",
-    "escalate_to_human": "🧑‍💼 Transmission à un conseiller",
+    "search_offers": ":material/luggage: Recherche dans le catalogue Wanderwise",
+    "create_quote": ":material/calculate: Calcul du devis",
+    "get_booking": ":material/folder_open: Lecture de la réservation",
+    "escalate_to_human": ":material/support_agent: Transmission à un conseiller",
 }
+WEB_SEARCH_LABEL = ":material/travel_explore: Recherche sur le web"
 
 AGENT_INSTRUCTIONS = """Tu es l'agent de voyage en ligne de Wanderwise, une agence qui vend des courts séjours au soleil au départ de Paris (vol aller-retour + hôtel).
 Ton objectif : aider le client à choisir un voyage, puis créer son devis.
@@ -499,7 +501,7 @@ Comment travailler :
 - Pour une réservation existante (référence WW-xxxx), utilise get_booking.
 - Ne propose jamais un service que tes outils ne permettent pas (envoyer un e-mail, modifier ou annuler une réservation...).
 
-Style : réponds en français, vouvoie le client, de façon chaleureuse et courte (6 phrases au maximum), avec des listes à puces pour comparer des offres. Donne toujours le prix total pour tout le groupe."""
+Style : réponds en français, vouvoie le client, de façon chaleureuse et courte (6 phrases au maximum), avec des listes à puces pour comparer des offres. N'utilise jamais d'emoji. Donne toujours le prix total pour tout le groupe."""
 
 
 def run_tool(name, arguments):
@@ -520,7 +522,7 @@ def run_tool(name, arguments):
 
 def ask_agent(message, previous_response_id, show_step):
     """Send the message of the customer to the agent, and run the agent loop.
-    show_step is the function used to show each step live (print in a terminal, a status box on the website).
+    show_step is the function used to show each step live (the status box of the website).
     Return a dictionary with the answer, the steps, the id of the last response
     (to continue the conversation), and the quote if the agent created one."""
     # The model does not know today's date: we give it
@@ -547,7 +549,7 @@ def ask_agent(message, previous_response_id, show_step):
         # Look at every step the model took in this round
         for item in response.output:
             if item.type == "web_search_call":
-                step = "🌍 Recherche sur le web"
+                step = WEB_SEARCH_LABEL
                 show_step(step)
                 steps.append(step)
             if item.type == "function_call":

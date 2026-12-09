@@ -116,6 +116,9 @@ The lesson: **let the AI talk, let the code decide**. Every time the model had t
 | `app.py` | **The entry point.** Asks for the access code when the demo is online, then opens the right page. |
 | `website.py` | **The customer website.** Destinations, chat with the agent, its steps, the quote and the simulated payment. |
 | `backoffice.py` | **The sales dashboard**, at the address `/backoffice`. Revenue, bookings and leads, refreshed every 5 seconds. |
+| `brand.py` | **The Wanderwise brand**, shared by the pages: the logo, the header, the section titles, the footer. Icons come from Google Material Symbols, not emojis. |
+| `style.css` | The style of the banner, the destination cards, the quote and the footer, in the colors of the logo. |
+| `.streamlit/config.toml` | The theme: the colors (navy blue, gold, cream) and the fonts (Poppins for titles, Inter for text). Streamlit reads it on its own. |
 | `data/flights.csv`, `data/hotels.csv` | The fictional catalog: 9 flights and 16 hotels in 8 cities. |
 | `bookings.csv`, `leads.csv` | Created at the first booking and the first lead. Not saved in Git. |
 | `requirements.txt` | The libraries to install. |
