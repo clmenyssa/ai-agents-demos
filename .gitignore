@@ -1,0 +1,11 @@
+# Never publish your keys
+.env
+.streamlit/secrets.toml
+
+# Python and system files
+__pycache__/
+.venv/
+.DS_Store
+
+# Local folders that are not published
+01-Recall_watch/

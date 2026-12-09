@@ -1,0 +1,17 @@
+hotel_id,name,city,stars,style,near_beach,price_per_night,rooms_left,description
+HT-LIS-1,Casa Alfama Azulejo,Lisbonne,4,boutique,non,145,3,Maison de charme dans l'Alfama avec une terrasse sur le Tage
+HT-LIS-2,Cascais Onda Boutique Hotel,Lisbonne,4,boutique,oui,189,5,Face à la plage de Cascais à 35 minutes du centre en train
+HT-LIS-3,Rossio Central Inn,Lisbonne,3,classique,non,89,12,Hôtel simple et central près de la place du Rossio
+HT-BCN-1,Barceloneta Brisa Hotel,Barcelone,4,boutique,oui,210,2,À deux rues de la plage de la Barceloneta
+HT-BCN-2,Gràcia Jardí Rooms,Barcelone,3,classique,non,115,8,Chambres calmes dans le quartier de Gràcia
+HT-SVQ-1,Patio Santa Cruz Boutique,Séville,4,boutique,non,165,4,Patio andalou au cœur du quartier Santa Cruz
+HT-SVQ-2,Triana Rooms,Séville,2,classique,non,69,10,Petit hôtel économique de l'autre côté du fleuve
+HT-AGP-1,Malagueta Sol Hotel,Malaga,4,classique,oui,155,6,Sur la plage de la Malagueta avec piscine sur le toit
+HT-AGP-2,Casa Soho Málaga,Malaga,4,boutique,non,140,3,Boutique-hôtel arty dans le quartier du Soho
+HT-ATH-1,Plaka Stone House,Athènes,4,boutique,non,150,3,Maison en pierre au pied de l'Acropole
+HT-ATH-2,Glyfada Riviera Resort,Athènes,4,resort,oui,175,7,Resort en bord de mer sur la riviera athénienne
+HT-NAP-1,Palazzo Chiaia Suites,Naples,4,boutique,non,135,2,Suites dans un palais du XVIIIe siècle
+HT-NAP-2,Posillipo Mare Hotel,Naples,4,classique,oui,170,5,Vue sur la baie de Naples et accès à une petite plage
+HT-PMO-1,Mondello Sea Lodge,Palerme,3,boutique,oui,120,6,Lodge face à la plage de Mondello
+HT-RAK-1,Riad Dar Yasmine,Marrakech,4,boutique,non,110,4,Riad avec patio et hammam dans la médina
+HT-RAK-2,Palmeraie Oasis Resort,Marrakech,5,resort,non,230,6,Resort avec grande piscine dans la palmeraie

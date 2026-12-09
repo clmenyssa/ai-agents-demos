@@ -1,0 +1,10 @@
+flight_id,destination,country,airline,departure_airport,outbound_time,return_time,duration,direct,price_per_person,seats_left
+FL-LIS-1,Lisbonne,Portugal,AzurJet,Paris-Orly,07:15,18:40,2h35,oui,189,12
+FL-LIS-2,Lisbonne,Portugal,Atlantic Wings,Paris-CDG,13:05,21:10,4h45 (escale à Madrid),non,139,30
+FL-BCN-1,Barcelone,Espagne,AzurJet,Paris-Orly,08:30,20:15,1h45,oui,149,9
+FL-SVQ-1,Séville,Espagne,Mediterra Air,Paris-CDG,10:10,19:30,2h15,oui,219,6
+FL-AGP-1,Malaga,Espagne,AzurJet,Paris-Orly,06:50,22:05,2h30,oui,169,15
+FL-ATH-1,Athènes,Grèce,Mediterra Air,Paris-CDG,11:40,17:25,3h15,oui,259,8
+FL-NAP-1,Naples,Italie,AzurJet,Paris-Orly,09:20,16:45,2h15,oui,179,4
+FL-PMO-1,Palerme,Italie,Atlantic Wings,Paris-CDG,12:15,20:40,4h30 (escale à Rome),non,159,20
+FL-RAK-1,Marrakech,Maroc,Mediterra Air,Paris-Orly,07:55,15:30,3h15,oui,199,10
