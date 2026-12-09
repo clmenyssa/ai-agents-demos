@@ -1,15 +1,26 @@
 """
 Wanderwise agent: the back-end of the demo.
 
-The agent talks with the customer and decides which tool to use, and in which order.
-Its tools are plain Python functions:
-- search_offers(): find flight + hotel offers in the Wanderwise catalog
-- create_quote(): build a quote. The price is computed by our code, never by the AI.
-- get_booking(): read an existing booking (the same tool as in the lecture)
-- escalate_to_human(): hand the customer over to a sales person
-It also uses the built-in web_search tool for the weather, restaurants and events.
+The big idea: the AI talks, the code decides.
+- The AI (the model) understands the customer, chooses which tool to use and in which order,
+  and writes the answers.
+- Our Python code checks every request, computes every price, saves the bookings
+  and sends the notifications. The AI never computes a price and never takes money.
 
-confirm_booking() runs when the customer clicks "Pay": the agent cannot take money itself.
+How to read this file, from top to bottom:
+1. Settings: the files, the API key and the model.
+2. Business rules: the prices and limits of Wanderwise, in plain Python.
+3. The catalog: the flights and hotels, read from CSV files.
+4. Checks and prices: plain Python, no AI.
+5. The tools of the agent: the Python functions the AI can ask us to run.
+   - search_offers(): find flight + hotel offers in the Wanderwise catalog
+   - create_quote(): build a quote. The price is computed by our code, never by the AI.
+   - get_booking(): read an existing booking (the same tool as in the lecture)
+   - escalate_to_human(): hand the customer over to a sales person
+   The agent also uses web_search, a tool run by OpenAI itself (weather, restaurants, events).
+6. What the model knows: the description of each tool, and the instructions of the agent.
+7. The agent loop: ask_agent(), the same loop as in the lecture.
+8. After the conversation: confirm_booking() runs when the customer clicks "Pay".
 
 Wanderwise is a fictional travel company. Its flights, hotels and prices are fictional.
 """
@@ -25,21 +36,29 @@ import requests
 from dotenv import load_dotenv
 from openai import OpenAI
 
+# Read the secret keys: from the .env file on your computer, or from the secrets of the app online.
+# A key is never written in the code.
 load_dotenv()
 
-# ---------- Settings ----------
+# ---------- 1. Settings ----------
 
-MAX_ROUNDS = 6  # the model is chosen below, with the API key
+# A safety net: for one message, the agent can go back and forth with our tools at most 6 times
+MAX_ROUNDS = 6
+
+# ntfy.sh is a free service that pushes notifications to a phone.
+# Install the ntfy app, subscribe to your topic, and every sale rings on your phone.
 NTFY_URL = "https://ntfy.sh/"
-NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
+NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")  # "" means: no notification
 
-# The files live in the same folder as this script
+# The files live in the same folder as this script.
+# Path(__file__).parent is that folder, wherever the project is on the computer.
 FOLDER = Path(__file__).parent
-FLIGHTS_FILE = FOLDER / "data" / "flights.csv"
-HOTELS_FILE = FOLDER / "data" / "hotels.csv"
-BOOKINGS_FILE = FOLDER / "bookings.csv"
-LEADS_FILE = FOLDER / "leads.csv"
+FLIGHTS_FILE = FOLDER / "data" / "flights.csv"  # the catalog: we only read it
+HOTELS_FILE = FOLDER / "data" / "hotels.csv"  # the catalog: we only read it
+BOOKINGS_FILE = FOLDER / "bookings.csv"  # one line is added when a customer pays
+LEADS_FILE = FOLDER / "leads.csv"  # one line is added when the agent hands over to a sales person
 
+# The columns of the two files we write: a small "database" in CSV files
 BOOKING_COLUMNS = [
     "booked_at",
     "reference",
@@ -55,8 +74,10 @@ BOOKING_COLUMNS = [
 ]
 LEAD_COLUMNS = ["created_at", "reason", "summary"]
 
-# Two ways to connect: your own OpenAI key, or the Jedha key of the course.
-# The Jedha server needs the name of the provider in front of the model.
+# The connection to the AI. Two ways to connect:
+# - your own OpenAI key (OPENAI_API_KEY): it is used first if it exists;
+# - the Jedha key of the course: the Jedha server needs the name of the provider in front of the model.
+# gpt-5-nano is small, fast and cheap. A bigger model talks better and costs more.
 if "OPENAI_API_KEY" in os.environ:
     client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
     MODEL = "gpt-5-nano"
@@ -67,17 +88,19 @@ else:
     )
     MODEL = "openai/gpt-5-nano"
 
-# ---------- Business rules: our code decides the price ----------
+# ---------- 2. Business rules: our code decides the price ----------
+# Change a number here and every price changes at once: there is no prompt to rewrite.
 
 SERVICE_FEE = 29  # euros, once per booking
 HIGH_SEASON_MONTHS = [7, 8, 12]  # July, August, December
 HIGH_SEASON_SURCHARGE = 30  # percent added to the flights in high season
 PROMO_CODES = {"JEDHA10": 10}  # promo code -> percent off the trip
 MAX_TRAVELERS = 8  # bigger groups go to a sales person
-MAX_NIGHTS = 14
+MAX_NIGHTS = 14  # longer stays are refused
 
 
-# ---------- The catalog ----------
+# ---------- 3. The catalog ----------
+# A CSV file works as a small table: one line per flight, per hotel, per booking.
 
 
 def load_csv(file_path):
@@ -88,6 +111,7 @@ def load_csv(file_path):
         return rows
 
     with open(file_path, encoding="utf-8") as file:
+        # DictReader uses the first line of the file (the column names) as the keys of each dictionary
         reader = csv.DictReader(file)
         for row in reader:
             rows.append(row)
@@ -97,6 +121,7 @@ def load_csv(file_path):
 def add_csv_line(file_path, columns, row):
     """Add one line at the end of a CSV file. Create the file the first time."""
     file_is_new = not file_path.exists()
+    # "a" means append: the new line goes at the end, the old lines stay
     with open(file_path, "a", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=columns)
         if file_is_new:
@@ -104,10 +129,12 @@ def add_csv_line(file_path, columns, row):
         writer.writerow(row)
 
 
+# Read the catalog once, when the program starts
 FLIGHTS = load_csv(FLIGHTS_FILE)
 HOTELS = load_csv(HOTELS_FILE)
 
-# The list of our destinations, given to the model so it cannot invent one.
+# The list of our destinations, given to the model so it cannot invent one
+# (see "enum" in the description of search_offers, part 6).
 # "toutes" means: search in every city.
 DESTINATIONS = []
 for catalog_flight in FLIGHTS:
@@ -133,10 +160,12 @@ def find_hotel(hotel_id):
 
 
 def cheapest_flights():
-    """Return the cheapest round-trip flight price of every destination, for the home page."""
+    """Return the cheapest round-trip flight price of every destination.
+    Used by website.py for the destination cards of the home page."""
     prices = {}
     for flight in FLIGHTS:
         destination = flight["destination"]
+        # A CSV file only contains text: int() turns "139" into the number 139
         price = int(flight["price_per_person"])
         if destination not in prices:
             prices[destination] = price
@@ -145,7 +174,9 @@ def cheapest_flights():
     return prices
 
 
-# ---------- Checks and prices: plain Python, no AI ----------
+# ---------- 4. Checks and prices: plain Python, no AI ----------
+# The error messages below are written for the AI: it reads them, then corrects its request
+# or explains the problem to the customer. That is why they are in French and say what to do.
 
 
 def check_trip(travelers, nights, departure_date):
@@ -157,11 +188,13 @@ def check_trip(travelers, nights, departure_date):
     if nights < 1 or nights > MAX_NIGHTS:
         return f"La durée doit être comprise entre 1 et {MAX_NIGHTS} nuits."
 
+    # The model writes the date as text: check that it is a real date, like "2027-03-12"
     try:
         departure = datetime.date.fromisoformat(departure_date)
     except ValueError:
         return "La date de départ doit être au format AAAA-MM-JJ."
 
+    # The AI sometimes picks a date in the past: the code refuses it
     today = datetime.date.today()
     if departure <= today:
         return "La date de départ doit être dans le futur."
@@ -189,7 +222,8 @@ def compute_price(flight, hotel, travelers, nights, departure_date, promo_percen
         surcharge = flights_total * HIGH_SEASON_SURCHARGE / 100
         season_surcharge = round(surcharge)
 
-    # Hotel: one room for every two travelers (3 travelers need 2 rooms)
+    # Hotel: one room for every two travelers (3 travelers need 2 rooms).
+    # // is the division without decimals: (3 + 1) // 2 = 2
     rooms = (travelers + 1) // 2
     night_price = int(hotel["price_per_night"])
     hotel_total = night_price * nights * rooms
@@ -200,6 +234,7 @@ def compute_price(flight, hotel, travelers, nights, departure_date, promo_percen
     promo_discount = round(discount_amount)
     total = trip_total - promo_discount + SERVICE_FEE
 
+    # Every line of the price, so the website can show the detail of the quote
     price = {
         "flights": flights_total,
         "high_season_surcharge": season_surcharge,
@@ -214,6 +249,7 @@ def compute_price(flight, hotel, travelers, nights, departure_date, promo_percen
 
 def flight_matches(flight, destination, direct_only, travelers):
     """Return True if the flight matches the wishes of the customer and has enough seats."""
+    # Each test removes the flights that do not match: a flight that passes every test is kept
     if destination != "toutes" and flight["destination"] != destination:
         return False
     if direct_only and flight["direct"] != "oui":
@@ -226,6 +262,7 @@ def flight_matches(flight, destination, direct_only, travelers):
 
 def hotel_matches(hotel, city, near_beach, boutique_only, rooms):
     """Return True if the hotel matches the wishes of the customer and has enough rooms."""
+    # Same idea as flight_matches: each test removes the hotels that do not match
     if hotel["city"] != city:
         return False
     if near_beach and hotel["near_beach"] != "oui":
@@ -239,7 +276,7 @@ def hotel_matches(hotel, city, near_beach, boutique_only, rooms):
 
 
 def get_total_price(offer):
-    """Used to sort the offers, cheapest first."""
+    """Used to sort the offers, cheapest first: sort() calls it on each offer to compare them."""
     return offer["total_price"]
 
 
@@ -261,25 +298,32 @@ def describe_hotel(hotel):
     return f"{name} · {stars} étoiles · {description}"
 
 
-# ---------- The tools of the agent ----------
+# ---------- 5. The tools of the agent ----------
+# A tool is a normal Python function. It receives a dictionary of arguments chosen by the model,
+# and returns a dictionary that we send back to the model.
+# When something is wrong, the tool returns {"error": "..."} instead of crashing:
+# the model reads the error and adapts.
 
 
 def search_offers(arguments):
     """Tool: find the flight + hotel offers that match the wishes of the customer, cheapest first."""
+    # 1. Read the arguments chosen by the model.
+    # .get() gives a default value when the model left out an optional argument.
     travelers = arguments["travelers"]
     nights = arguments["nights"]
     departure_date = arguments["departure_date"]
     destination = arguments.get("destination", "toutes")
-    max_budget = arguments.get("max_budget", 0)
+    max_budget = arguments.get("max_budget", 0)  # 0 means: no budget given
     direct_only = arguments.get("direct_only", False)
     near_beach = arguments.get("near_beach", False)
     boutique_only = arguments.get("boutique_only", False)
 
+    # 2. Check the trip before searching
     error = check_trip(travelers, nights, departure_date)
     if error != "":
         return {"error": error}
 
-    # Try every flight with every hotel of the same city
+    # 3. Try every flight with every hotel of the same city
     return_date = get_return_date(departure_date, nights)
     rooms = (travelers + 1) // 2
     offers = []
@@ -287,9 +331,11 @@ def search_offers(arguments):
         if flight_matches(flight, destination, direct_only, travelers):
             for hotel in HOTELS:
                 if hotel_matches(hotel, flight["destination"], near_beach, boutique_only, rooms):
+                    # The same price function as the quote: the price shown is the price paid
                     price = compute_price(flight, hotel, travelers, nights, departure_date, 0)
                     total_price = price["total"]
                     if max_budget == 0 or total_price <= max_budget:
+                        # Everything the model needs to present the offer to the customer
                         offer = {
                             "flight_id": flight["flight_id"],
                             "hotel_id": hotel["hotel_id"],
@@ -311,6 +357,7 @@ def search_offers(arguments):
                         }
                         offers.append(offer)
 
+    # 4. Keep the 5 cheapest offers: a short list is easier for the model to read, and cheaper
     offers.sort(key=get_total_price)
     best_offers = offers[:5]
     if len(best_offers) == 0:
@@ -321,6 +368,7 @@ def search_offers(arguments):
 def create_quote(arguments):
     """Tool: build the quote of the trip chosen by the customer.
     Every price comes from compute_price(), never from the AI."""
+    # 1. Read the arguments chosen by the model
     flight_id = arguments["flight_id"]
     hotel_id = arguments["hotel_id"]
     travelers = arguments["travelers"]
@@ -328,10 +376,12 @@ def create_quote(arguments):
     departure_date = arguments["departure_date"]
     promo_code = arguments.get("promo_code", "")
 
+    # 2. Check everything again: never trust the arguments of the model
     error = check_trip(travelers, nights, departure_date)
     if error != "":
         return {"error": error}
 
+    # The ids come from the model: check that they exist in our catalog
     flight = find_flight(flight_id)
     hotel = find_hotel(hotel_id)
     if flight is None or hotel is None:
@@ -339,6 +389,7 @@ def create_quote(arguments):
     if hotel["city"] != flight["destination"]:
         return {"error": "Le vol et l'hôtel ne sont pas dans la même ville."}
 
+    # Enough seats and rooms? We reuse the two functions of the search
     rooms = (travelers + 1) // 2
     flight_has_seats = flight_matches(flight, "toutes", False, travelers)
     hotel_has_rooms = hotel_matches(hotel, hotel["city"], False, False, rooms)
@@ -348,14 +399,17 @@ def create_quote(arguments):
     # Promo codes are checked here: the AI cannot invent one
     promo_percent = 0
     if promo_code != "":
-        code = promo_code.upper()
+        code = promo_code.upper()  # "jedha10" works as well as "JEDHA10"
         if code not in PROMO_CODES:
             return {"error": f"Le code promo {promo_code} n'existe pas. Aucune réduction n'est possible."}
         promo_percent = PROMO_CODES[code]
 
+    # 3. Compute the price and the return date with our code
     price = compute_price(flight, hotel, travelers, nights, departure_date, promo_percent)
     return_date = get_return_date(departure_date, nights)
 
+    # 4. Build the quote. The website shows it with the "Pay" button.
+    # A random number is enough for a demo: a real system would take the next number in a database.
     quote_number = random.randint(1000, 9999)
     quote = {
         "quote_id": f"Q-{quote_number}",
@@ -388,6 +442,7 @@ def escalate_to_human(arguments):
     reason = arguments["reason"]
     summary = arguments["summary"]
 
+    # Save the lead in leads.csv: the back-office shows it in "Prospects à rappeler"
     now = datetime.datetime.now()
     row = {
         "created_at": now.strftime("%Y-%m-%d %H:%M"),
@@ -395,11 +450,19 @@ def escalate_to_human(arguments):
         "summary": summary,
     }
     add_csv_line(LEADS_FILE, LEAD_COLUMNS, row)
+
+    # Warn the sales team on their phones, then tell the model what happened
     send_notification(f"🧑‍💼 Prospect à rappeler : {reason}", summary)
     return {"status": "transmis", "message": "Un conseiller Wanderwise va reprendre contact avec le client."}
 
 
-# What the model knows about each tool: its name, what it does, and its parameters
+# ---------- 6. What the model knows: the tools and the instructions ----------
+# The model never sees our Python code. It only reads these descriptions:
+# the name of the tool, what it does, and its parameters (in the JSON Schema format).
+# A clear description is what makes the model choose the right tool, with the right arguments.
+# - "enum": the model can only choose one of these values
+# - "required": the model must always give these arguments; the others are optional
+
 search_offers_tool = {
     "type": "function",
     "name": "search_offers",
@@ -469,6 +532,9 @@ escalate_to_human_tool = {
     },
 }
 
+# The tools given to the model with every request.
+# {"type": "web_search"} is a built-in tool: OpenAI runs the web search itself,
+# so there is no Python function to write for it.
 AGENT_TOOLS = [
     search_offers_tool,
     create_quote_tool,
@@ -487,6 +553,10 @@ STEP_LABELS = {
 }
 WEB_SEARCH_LABEL = ":material/travel_explore: Recherche sur le web"
 
+# The instructions of the agent: its role, how it works, and its style.
+# Several rules were added after a test went wrong (see "What we learned while testing" in the README).
+# The rules about money are also in the code (check_trip, compute_price, PROMO_CODES):
+# the instructions guide the AI, the code enforces the rules.
 AGENT_INSTRUCTIONS = """Tu es l'agent de voyage en ligne de Wanderwise, une agence qui vend des courts séjours au soleil au départ de Paris (vol aller-retour + hôtel).
 Ton objectif : aider le client à choisir un voyage, puis créer son devis.
 
@@ -505,7 +575,8 @@ Style : réponds en français, vouvoie le client, de façon chaleureuse et court
 
 
 def run_tool(name, arguments):
-    """Run the Python function that the model asked for."""
+    """Run the Python function that the model asked for.
+    The model only sends the NAME of a tool: here, each name leads to one of our functions."""
     if name == "search_offers":
         return search_offers(arguments)
     if name == "create_quote":
@@ -514,10 +585,15 @@ def run_tool(name, arguments):
         return get_booking(arguments)
     if name == "escalate_to_human":
         return escalate_to_human(arguments)
+    # An unknown name gives an error message to the model, never a crash
     return {"error": f"Outil inconnu : {name}"}
 
 
-# ---------- The agent loop (the same loop as in the lecture) ----------
+# ---------- 7. The agent loop (the same loop as in the lecture) ----------
+# 1. Send the message of the customer to the model, with the list of tools.
+# 2. The model answers with text, or asks us to run tools.
+# 3. We run the tools in Python, and send the results back to the model.
+# 4. We start again, until the model writes its final answer (or after MAX_ROUNDS rounds).
 
 
 def ask_agent(message, previous_response_id, show_step):
@@ -525,12 +601,15 @@ def ask_agent(message, previous_response_id, show_step):
     show_step is the function used to show each step live (the status box of the website).
     Return a dictionary with the answer, the steps, the id of the last response
     (to continue the conversation), and the quote if the agent created one."""
-    # The model does not know today's date: we give it
+    # The model does not know today's date: we give it in the instructions
     today = datetime.date.today()
     today_text = today.isoformat()
     instructions = f"Nous sommes le {today_text}.\n\n{AGENT_INSTRUCTIONS}"
 
-    # First request: the message of the customer, after the previous messages
+    # Step 1. The first request: the message of the customer, with the instructions and the tools.
+    # previous_response_id links this message to the previous ones: OpenAI keeps the conversation,
+    # so we do not send the whole history again.
+    # reasoning "low": the model thinks less before answering, so it is faster and cheaper.
     response = client.responses.create(
         model=MODEL,
         reasoning={"effort": "low"},
@@ -539,19 +618,22 @@ def ask_agent(message, previous_response_id, show_step):
         previous_response_id=previous_response_id,
         input=message,
     )
-    quote = None
-    steps = []
+    quote = None  # filled if the agent creates a quote
+    steps = []  # every step of the agent, shown on the website
 
     # The agent loop: at most MAX_ROUNDS rounds, so the agent can never loop forever
     for round_number in range(MAX_ROUNDS):
         function_results = []
 
-        # Look at every step the model took in this round
+        # Step 2. Look at every item of the response: a web search, a function call, or the text of the answer
         for item in response.output:
+            # A web search was already run by OpenAI: we only show it
             if item.type == "web_search_call":
                 step = WEB_SEARCH_LABEL
                 show_step(step)
                 steps.append(step)
+
+            # A function call: the model asks us to run one of our Python functions
             if item.type == "function_call":
                 label = STEP_LABELS.get(item.name, item.name)
                 arguments_text = item.arguments
@@ -559,7 +641,8 @@ def ask_agent(message, previous_response_id, show_step):
                 show_step(step)
                 steps.append(step)
 
-                # Run your Python function with the arguments chosen by the model
+                # Step 3. The model sends the arguments as JSON text: json.loads turns them into a dictionary.
+                # Then we run our Python function with the arguments chosen by the model.
                 arguments = json.loads(arguments_text)
                 result = run_tool(item.name, arguments)
 
@@ -567,7 +650,8 @@ def ask_agent(message, previous_response_id, show_step):
                 if item.name == "create_quote" and "quote_id" in result:
                     quote = result
 
-                # Prepare the result for the model
+                # Prepare the result for the model.
+                # The call_id tells the model which of its requests this result answers.
                 result_json = json.dumps(result, ensure_ascii=False)
                 function_result = {
                     "type": "function_call_output",
@@ -576,11 +660,12 @@ def ask_agent(message, previous_response_id, show_step):
                 }
                 function_results.append(function_result)
 
-        # No function to run: the model has written its final answer
+        # No function to run: the model has written its final answer, the loop stops
         if len(function_results) == 0:
             break
 
-        # Send the results back, so the model can continue its work
+        # Step 4. Send the results back, so the model can continue its work:
+        # it may ask for another tool, or write its answer
         response = client.responses.create(
             model=MODEL,
             reasoning={"effort": "low"},
@@ -590,6 +675,7 @@ def ask_agent(message, previous_response_id, show_step):
             input=function_results,
         )
 
+    # The final answer of the agent: the text of the last response
     answer = response.output_text
     response_id = response.id
     if answer == "":
@@ -606,7 +692,8 @@ def ask_agent(message, previous_response_id, show_step):
     return result
 
 
-# ---------- After the conversation: payment and notifications ----------
+# ---------- 8. After the conversation: payment and notifications ----------
+# These functions are called by the website, never by the AI.
 
 
 def send_notification(title, message):
@@ -620,11 +707,12 @@ def send_notification(title, message):
         "topic": NTFY_TOPIC,
         "title": title,
         "message": message,
-        "priority": 4,
+        "priority": 4,  # high priority: the phone rings
     }
+    # A notification problem must never block a sale: we print the error and carry on
     try:
-        response = requests.post(NTFY_URL, json=payload, timeout=10)
-        response.raise_for_status()
+        response = requests.post(NTFY_URL, json=payload, timeout=10)  # never wait more than 10 seconds
+        response.raise_for_status()  # turns an HTTP error (like 404 or 500) into an exception
     except requests.RequestException as error:
         print(f"The notification failed: {error}")
         return False
@@ -633,7 +721,9 @@ def send_notification(title, message):
 
 def confirm_booking(quote, first_name):
     """Runs when the customer clicks "Pay" (simulated payment).
-    Save the booking, warn the sales team, and return the booking reference."""
+    Save the booking, warn the sales team, and return the booking reference.
+    Only a click of the customer can book a trip: the AI cannot call this function."""
+    # The website already asks for a first name: this default is only a safety net
     if first_name == "":
         first_name = "Client"
 
@@ -642,6 +732,7 @@ def confirm_booking(quote, first_name):
     price = quote["price"]
     total = price["total"]
 
+    # 1. Save the booking in bookings.csv: the back-office reads this file
     now = datetime.datetime.now()
     row = {
         "booked_at": now.strftime("%Y-%m-%d %H:%M"),
@@ -658,6 +749,7 @@ def confirm_booking(quote, first_name):
     }
     add_csv_line(BOOKINGS_FILE, BOOKING_COLUMNS, row)
 
+    # 2. Warn the sales team on their phones
     destination = quote["destination"]
     travelers = quote["travelers"]
     nights = quote["nights"]
