@@ -29,8 +29,7 @@ load_dotenv()
 
 # ---------- Settings ----------
 
-MODEL = "openai/gpt-5-nano"
-MAX_ROUNDS = 6
+MAX_ROUNDS = 6  # the model is chosen below, with the API key
 NTFY_URL = "https://ntfy.sh/"
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
 
@@ -56,10 +55,17 @@ BOOKING_COLUMNS = [
 ]
 LEAD_COLUMNS = ["created_at", "reason", "summary"]
 
-client = OpenAI(
-    api_key=os.environ["JEDHA_AI_API_KEY"],
-    base_url=os.environ["JEDHA_AI_BASE_URL"],
-)
+# Two ways to connect: your own OpenAI key, or the Jedha key of the course.
+# The Jedha server needs the name of the provider in front of the model.
+if "OPENAI_API_KEY" in os.environ:
+    client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+    MODEL = "gpt-5-nano"
+else:
+    client = OpenAI(
+        api_key=os.environ["JEDHA_AI_API_KEY"],
+        base_url=os.environ["JEDHA_AI_BASE_URL"],
+    )
+    MODEL = "openai/gpt-5-nano"
 
 # ---------- Business rules: our code decides the price ----------
 

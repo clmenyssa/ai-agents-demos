@@ -128,9 +128,15 @@ The lesson: **let the AI talk, let the code decide**. Every time the model had t
    pip install -r requirements.txt
    ```
 
-2. Add a topic name to your `.env` file, next to your Jedha keys. Choose a name that is hard to guess: anyone who knows it can read the notifications, and they contain first names.
+2. Put your API key and a topic name in a `.env` file. Two ways to connect:
+
+   - **your own OpenAI key**: `OPENAI_API_KEY`. The demo then uses the model `gpt-5-nano`.
+   - **the Jedha key of the course**: `JEDHA_AI_API_KEY` and `JEDHA_AI_BASE_URL`. The model is then `openai/gpt-5-nano`: the Jedha server needs the name of the provider.
+
+   If both are there, the OpenAI key wins. For the topic, choose a name that is hard to guess: anyone who knows it can read the notifications, and they contain first names.
 
    ```
+   OPENAI_API_KEY=your-openai-key
    NTFY_TOPIC=ventes-wanderwise-choose-your-own-name-123
    ```
 
@@ -149,7 +155,7 @@ The website and the back-office run on the same server, so the back-office sees 
 
 The only valid promo code is `JEDHA10`. Keep it secret until the end of the challenge (see below).
 
-**Cost:** each message calls `gpt-5-nano` one to four times, and web searches are billed on top. A full class session costs a few euros at most, on your course key.
+**Cost:** each message calls `gpt-5-nano` one to four times, and web searches are billed on top. A full class session costs a few euros at most.
 
 ![The back-office](assets/backoffice.jpg)
 
@@ -162,14 +168,15 @@ On your computer, only people on the same Wi-Fi can open the demo. To reach ever
 3. Open **Advanced settings**. In **Secrets**, paste your keys and choose an access code:
 
    ```toml
-   JEDHA_AI_API_KEY = "your Jedha key"
-   JEDHA_AI_BASE_URL = "your Jedha base URL"
+   OPENAI_API_KEY = "your OpenAI key"
    NTFY_TOPIC = "ventes-wanderwise-choose-your-own-name-123"
    ACCESS_CODE = "a code you give in class"
    ```
 
-   Secrets stay on Streamlit's servers: they never appear in the code or on GitHub.
+   With the Jedha key, write `JEDHA_AI_API_KEY` and `JEDHA_AI_BASE_URL` instead of `OPENAI_API_KEY`. Secrets stay on Streamlit's servers: they never appear in the code or on GitHub.
 4. Click **Deploy**. Give the address and the access code to the class. The back-office is at the same address, followed by `/backoffice`.
+
+**Forgot the secrets?** The app shows « Aucune clé API ». On [share.streamlit.io](https://share.streamlit.io/), click **⋮** next to your app, then **Settings → Secrets**, paste the block above and save. The app restarts with the keys.
 
 **Why an access code?** Online, anyone with the address could talk to the agent, and every message is paid with your key. The code keeps the demo for your class, and it also protects the first names in the back-office.
 
@@ -200,7 +207,7 @@ The Amadeus Self-Service APIs, used in many tutorials, closed in July 2026. Thos
 - **Real prices move.** With a live API, check the price again just before the payment.
 - **CSV files are not a database.** When many customers book at the same time, use a real database.
 - **The memory lives in the page.** Reload the page and the conversation starts again. In production, you save conversations with the customer account.
-- **`gpt-5-nano` is small.** It is fast and cheap, but it sometimes asks one question too many or writes long answers. The numbers are always right, because the code computes them. A bigger model talks better and costs more: change `MODEL`, one line.
+- **`gpt-5-nano` is small.** It is fast and cheap, but it sometimes asks one question too many or writes long answers. The numbers are always right, because the code computes them. A bigger model talks better and costs more: change `MODEL` in `wanderwise_agent.py`.
 - **Privacy.** Messages go to OpenAI, and notifications contain first names. In production, send sales notifications to a private channel (Slack, Teams, or your own ntfy server), and write a privacy notice.
 
 ## What no-code does well, and where it gets hard

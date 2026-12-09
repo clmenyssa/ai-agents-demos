@@ -41,4 +41,15 @@ if ACCESS_CODE != "" and not st.session_state["unlocked"]:
         st.error("Ce n'est pas le bon code.")
     st.stop()
 
+# Without an API key, explain what to do instead of crashing
+has_openai_key = "OPENAI_API_KEY" in os.environ
+has_jedha_key = "JEDHA_AI_API_KEY" in os.environ
+if not has_openai_key and not has_jedha_key:
+    st.set_page_config(page_title="Wanderwise", page_icon="✈️")
+    st.error(
+        "Aucune clé API. En local, ajoutez OPENAI_API_KEY dans le fichier .env. "
+        "En ligne, ajoutez-la dans les secrets de l'application (Settings → Secrets)."
+    )
+    st.stop()
+
 navigation.run()
